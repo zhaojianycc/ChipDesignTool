@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChipDesignToolv2 - Device Visualizer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            color: #e0e0e0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            padding: 8px 16px;
+            background: #16213e;
+            border-bottom: 1px solid #0f3460;
+            height: 44px;
+            gap: 12px;
+        }
+
+        .header .logo {
+            font-size: 16px;
+            font-weight: bold;
+            color: #4fc3f7;
+        }
+
+        .header .logo span { color: #81c784; }
+
+        .header .subtitle {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .body { display: flex; flex: 1; overflow: hidden; }
+
+        .left-panel {
+            width: 380px;
+            min-width: 380px;
+            background: #16213e;
+            border-right: 1px solid #0f3460;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .left-panel .panel-header {
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #4fc3f7;
+            border-bottom: 1px solid #0f3460;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .left-panel .panel-header .hint {
+            font-weight: normal;
+            font-size: 10px;
+            color: #888;
+        }
+
+        .left-panel textarea {
+            flex: 1;
+            background: #0d1b3e;
+            border: none;
+            border-bottom: 1px solid #0f3460;
+            color: #e0e0e0;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 12px;
+            padding: 10px;
+            resize: none;
+            outline: none;
+            line-height: 1.5;
+            tab-size: 2;
+        }
+
+        .left-panel textarea:focus { background: #0a1530; }
+
+        .left-panel .toolbar {
+            display: flex;
+            gap: 6px;
+            padding: 6px 10px;
+            background: #16213e;
+            border-bottom: 1px solid #0f3460;
+        }
+
+        .btn {
+            padding: 5px 14px;
+            border: 1px solid #0f3460;
+            border-radius: 4px;
+            background: #1a1a2e;
+            color: #e0e0e0;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.15s;
+        }
+
+        .btn:hover { background: #0f3460; border-color: #4fc3f7; color: #fff; }
+        .btn-primary { background: #1565c0; border-color: #1565c0; color: #fff; }
+        .btn-primary:hover { background: #1976d2; }
+        .btn-success { background: #2e7d32; border-color: #2e7d32; color: #fff; }
+        .btn-success:hover { background: #388e3c; }
+
+        .center-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .canvas-container {
+            flex: 1;
+            position: relative;
+            background: #0d1b3e;
+        }
+
+        .canvas-container canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .info-bar {
+            height: 28px;
+            background: #16213e;
+            border-top: 1px solid #0f3460;
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            font-size: 11px;
+            color: #888;
+            gap: 16px;
+        }
+
+        .info-bar .label { color: #4fc3f7; }
+        .info-bar .zoom-ctrl {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .info-bar .zoom-ctrl button {
+            background: #1a1a2e;
+            border: 1px solid #0f3460;
+            color: #e0e0e0;
+            cursor: pointer;
+            padding: 0 6px;
+            font-size: 13px;
+            line-height: 20px;
+            border-radius: 3px;
+        }
+        .info-bar .zoom-ctrl button:hover { border-color: #4fc3f7; }
+        .info-bar .zoom-ctrl .zoom-val {
+            min-width: 38px;
+            text-align: center;
+            font-size: 11px;
+            color: #4fc3f7;
+        }
+
+        .right-panel {
+            width: 320px;
+            min-width: 320px;
+            background: #16213e;
+            border-left: 1px solid #0f3460;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .right-panel .panel-header {
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #4fc3f7;
+            border-bottom: 1px solid #0f3460;
+        }
+
+        .right-panel .device-info {
+            padding: 10px;
+            font-size: 12px;
+            border-bottom: 1px solid #0f3460;
+        }
+
+        .right-panel .device-info .row {
+            display: flex;
+            justify-content: space-between;
+            padding: 2px 0;
+        }
+
+        .right-panel .device-info .row .key { color: #888; }
+        .right-panel .device-info .row .val { color: #e0e0e0; }
+
+        .right-panel .pin-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 4px 0;
+        }
+
+        .right-panel .pin-list::-webkit-scrollbar { width: 5px; }
+        .right-panel .pin-list::-webkit-scrollbar-track { background: transparent; }
+        .right-panel .pin-list::-webkit-scrollbar-thumb { background: #0f3460; border-radius: 3px; }
+
+        .pin-header {
+            display: grid;
+            grid-template-columns: 40px 1fr 50px 70px;
+            padding: 4px 10px;
+            font-size: 10px;
+            color: #4fc3f7;
+            font-weight: 600;
+            border-bottom: 1px solid #0f3460;
+            text-transform: uppercase;
+        }
+
+        .pin-row {
+            display: grid;
+            grid-template-columns: 40px 1fr 50px 70px;
+            padding: 3px 10px;
+            font-size: 11px;
+            border-bottom: 1px solid #0f346033;
+            transition: background 0.1s;
+        }
+
+        .pin-row:hover { background: #0f3460; }
+        .pin-row .no { color: #888; }
+        .pin-row .name { color: #e0e0e0; }
+        .pin-row .side {
+            color: #81c784;
+            font-size: 10px;
+        }
+        .pin-row .coord {
+            color: #888;
+            font-size: 10px;
+            font-family: Consolas, monospace;
+            text-align: right;
+        }
+
+        .empty-state {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #555;
+            font-size: 13px;
+            text-align: center;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .empty-state .code {
+            font-family: monospace;
+            background: #0f3460;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 11px;
+        }
+
+        .error-msg {
+            background: #c6282822;
+            border: 1px solid #e57373;
+            border-radius: 4px;
+            padding: 6px 10px;
+            margin: 6px 10px;
+            font-size: 11px;
+            color: #e57373;
+        }
+
+        .success-msg {
+            background: #2e7d3222;
+            border: 1px solid #81c784;
+            border-radius: 4px;
+            padding: 6px 10px;
+            margin: 6px 10px;
+            font-size: 11px;
+            color: #81c784;
+        }
+
+        .sample-btn {
+            font-size: 11px;
+            color: #4fc3f7;
+            cursor: pointer;
+            text-decoration: underline;
+            text-decoration-style: dotted;
+        }
+
+        .sample-btn:hover { color: #81c784; }
+
+        /* Modal overlay */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        .modal-box {
+            background: #16213e;
+            border: 1px solid #0f3460;
+            border-radius: 8px;
+            padding: 24px;
+            width: 420px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-box h3 {
+            color: #4fc3f7;
+            font-size: 15px;
+            margin-bottom: 16px;
+        }
+
+        .modal-box .form-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+
+        .modal-box .form-row label {
+            font-size: 12px;
+            color: #aaa;
+            min-width: 80px;
+        }
+
+        .modal-box .form-row input,
+        .modal-box .form-row select {
+            flex: 1;
+            background: #1a1a2e;
+            border: 1px solid #0f3460;
+            color: #e0e0e0;
+            padding: 5px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            outline: none;
+        }
+
+        .modal-box .form-row input:focus,
+        .modal-box .form-row select:focus {
+            border-color: #4fc3f7;
+        }
+
+        .modal-box .form-row input[type="number"] {
+            max-width: 80px;
+        }
+
+        .modal-box .form-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid #0f3460;
+        }
+
+        .modal-box .form-hint {
+            font-size: 10px;
+            color: #666;
+            margin-top: -6px;
+            margin-bottom: 10px;
+            padding-left: 90px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="logo">ChipDesign<span>Toolv2</span></div>
+    <span class="subtitle">— Device Visualizer</span>
+</div>
+
+<div class="body">
+    <!-- Left: Markdown Input -->
+    <div class="left-panel">
+        <div class="panel-header">
+            <span>Device Definition (Markdown)</span>
+            <span class="hint">paste or edit</span>
+        </div>
+        <textarea id="md-input" spellcheck="false" placeholder="Paste your device markdown definition here...
+
+Example:
+# Device Definition
+- Name: MyChip
+- Type: die
+- Die Width: 5.0
+- Die Height: 5.0
+
+| No. | Name | Side | X (mm) | Y (mm) |
+|-----|------|------|--------|--------|
+| 1   | VDD  | Left  | -2.500 | -1.575 |
+
+Tip: Click 'Load Sample' for a complete example."></textarea>
+        <div class="toolbar">
+            <button class="btn btn-primary" id="btn-load">Load Device</button>
+            <button class="btn btn-success" id="btn-import">Import Device</button>
+            <button class="btn" id="btn-clear">Clear</button>
+            <button class="btn" id="btn-save">Save</button>
+            <button class="btn" id="btn-generate" style="margin-left:auto;">Generate Template</button>
+        </div>
+        <div id="msg-area"></div>
+    </div>
+
+    <!-- Center: Canvas -->
+    <div class="center-panel">
+        <div class="canvas-container">
+            <canvas id="device-canvas"></canvas>
+        </div>
+        <div class="info-bar">
+            <span><span class="label">Device:</span> <span id="status-name">—</span></span>
+            <span><span class="label">Pins:</span> <span id="status-pins">0</span></span>
+            <span><span class="label">Size:</span> <span id="status-size">—</span></span>
+            <div class="zoom-ctrl">
+                <button id="zoom-out" title="Zoom out">−</button>
+                <span class="zoom-val" id="zoom-val">100%</span>
+                <button id="zoom-in" title="Zoom in">+</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Device Info & Pin List -->
+    <div class="right-panel">
+        <div class="panel-header">Device Info</div>
+        <div class="device-info" id="device-info">
+            <div class="row"><span class="key">No device loaded</span><span class="val"></span></div>
+        </div>
+        <div class="panel-header" style="border-top:1px solid #0f3460;">Pin List</div>
+        <div class="pin-header">
+            <span>No.</span>
+            <span>Name</span>
+            <span>Side</span>
+            <span>XY (mm)</span>
+        </div>
+        <div class="pin-list" id="pin-list">
+            <div class="empty-state">Load a device to see pins</div>
+        </div>
+    </div>
+</div>
+
+<!-- Generate Template Modal -->
+<div class="modal-overlay" id="generate-modal">
+    <div class="modal-box">
+        <h3>Generate Device Template</h3>
+        <div class="form-row">
+            <label>Device Name</label>
+            <input type="text" id="gen-name" placeholder="e.g. MyDevice">
+        </div>
+        <div class="form-row">
+            <label>Device Type</label>
+            <select id="gen-type">
+                <option value="die">Die</option>
+                <option value="package">Package</option>
+            </select>
+        </div>
+        <div class="form-row">
+            <label>Die Width (mm)</label>
+            <input type="number" id="gen-die-w" value="5.0" step="0.1" min="0.1">
+        </div>
+        <div class="form-row">
+            <label>Die Height (mm)</label>
+            <input type="number" id="gen-die-h" value="5.0" step="0.1" min="0.1">
+        </div>
+        <div class="form-row">
+            <label>Package Width (mm)</label>
+            <input type="number" id="gen-pkg-w" value="8.0" step="0.1" min="0.1">
+        </div>
+        <div class="form-row">
+            <label>Package Height (mm)</label>
+            <input type="number" id="gen-pkg-h" value="8.0" step="0.1" min="0.1">
+        </div>
+        <div class="form-row">
+            <label>Number of Pins</label>
+            <input type="number" id="gen-pins" value="16" min="1" max="256">
+        </div>
+        <div class="form-row">
+            <label>Pin Name Prefix</label>
+            <input type="text" id="gen-prefix" placeholder="first letter of device name">
+        </div>
+        <div class="form-hint">Pins distributed counterclockwise: Left → Bottom → Right → Top</div>
+        <div class="form-actions">
+            <button class="btn btn-primary" id="btn-gen-submit" style="flex:1;">Generate &amp; Load</button>
+            <button class="btn" id="btn-gen-cancel">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============================================================
+// Markdown Parser
+// ============================================================
+function parseDeviceMarkdown(text) {
+    const lines = text.split('\n');
+    const device = {
+        name: '',
+        type: 'die',
+        dieWidth: 5.0,
+        dieHeight: 5.0,
+        packageWidth: null,
+        packageHeight: null,
+        pads: []
+    };
+
+    let inTable = false;
+    let tableHeaders = [];
+    let errors = [];
+
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+
+        if (!line) {
+            if (inTable) inTable = false;
+            continue;
+        }
+
+        // Section headers
+        if (line.startsWith('## ')) {
+            inTable = false;
+            continue;
+        }
+
+        // Info fields: - **Key**: `value`
+        const infoMatch = line.match(/^-\s+\*\*([^*]+)\*\*:\s*`([^`]*)`/);
+        if (infoMatch) {
+            const key = infoMatch[1].trim().toLowerCase();
+            const val = infoMatch[2].trim();
+            switch (key) {
+                case 'name': device.name = val; break;
+                case 'type': device.type = val.toLowerCase(); break;
+                case 'die width': device.dieWidth = parseFloat(val) || 5.0; break;
+                case 'die height': device.dieHeight = parseFloat(val) || 5.0; break;
+                case 'package width': device.packageWidth = val ? parseFloat(val) || null : null; break;
+                case 'package height': device.packageHeight = val ? parseFloat(val) || null : null; break;
+            }
+            continue;
+        }
+
+        // Table separator |---|---|
+        if (/^\|[\s\-:]+\|[\s\-:]+\|[\s\-:]*\|$/.test(line)) {
+            continue;
+        }
+
+        // Table header row
+        if (line.startsWith('|') && line.endsWith('|') && !inTable) {
+            const cells = line.split('|').map(c => c.trim()).filter(c => c);
+            if (cells.length >= 2) {
+                tableHeaders = cells.map(h => h.toLowerCase());
+                inTable = true;
+                continue;
+            }
+        }
+
+        // Table data row
+        if (inTable && line.startsWith('|') && line.endsWith('|')) {
+            const cells = line.split('|').map(c => c.trim()).filter(c => c);
+            if (cells.length >= 3 && tableHeaders.length >= 3) {
+                const pad = {
+                    padId: cells[0],
+                    name: cells[1],
+                    side: cells[2]
+                };
+                // Parse X, Y if provided (5-column format)
+                if (cells.length >= 5) {
+                    const x = parseFloat(cells[3]);
+                    const y = parseFloat(cells[4]);
+                    if (!isNaN(x) && !isNaN(y)) {
+                        pad.x = x;
+                        pad.y = y;
+                    }
+                }
+                device.pads.push(pad);
+            }
+        }
+    }
+
+    // Auto-generate positions for pads without explicit coordinates
+    device.pads = autoGeneratePositions(device, device.pads);
+
+    return { device, errors };
+}
+
+// ============================================================
+// Geometry
+// ============================================================
+function autoGeneratePositions(device, pads) {
+    // For package type, pins are on the inner side of the hollow frame
+    const usePkgDims = device.type === 'package' && device.packageWidth && device.packageHeight;
+    let w = device.dieWidth, h = device.dieHeight;
+    if (usePkgDims) {
+        const ft = Math.min(1.0, Math.min(device.packageWidth, device.packageHeight) * 0.15);
+        w = device.packageWidth - 2 * ft;
+        h = device.packageHeight - 2 * ft;
+    }
+    const margin = w * 0.08;
+
+    const halfW = w / 2;
+    const halfH = h / 2;
+
+    // Only auto-generate for pads without explicit x,y
+    const needsPos = pads.filter(p => p.x == null);
+    const top = needsPos.filter(p => p.side === 'Top');
+    const bottom = needsPos.filter(p => p.side === 'Bottom');
+    const left = needsPos.filter(p => p.side === 'Left');
+    const right = needsPos.filter(p => p.side === 'Right');
+
+    // Counterclockwise from top-left:
+    // Left: top→bottom, Bottom: left→right, Right: bottom→top, Top: right→left
+    left.forEach((pin, i) => {
+        pin.x = -halfW;
+        pin.y = -halfH + margin + (i + 0.5) * (h - 2 * margin) / Math.max(left.length, 1);
+    });
+    bottom.forEach((pin, i) => {
+        pin.x = -halfW + margin + (i + 0.5) * (w - 2 * margin) / Math.max(bottom.length, 1);
+        pin.y = halfH;
+    });
+    right.forEach((pin, i) => {
+        pin.x = halfW;
+        pin.y = halfH - margin - (i + 0.5) * (h - 2 * margin) / Math.max(right.length, 1);
+    });
+    top.forEach((pin, i) => {
+        pin.x = halfW - margin - (i + 0.5) * (w - 2 * margin) / Math.max(top.length, 1);
+        pin.y = -halfH;
+    });
+
+    return pads;
+}
+
+// ============================================================
+// Canvas Renderer
+// ============================================================
+function renderDevice(canvas, device) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+
+    ctx.clearRect(0, 0, w, h);
+
+    if (!device || !device.name) {
+        ctx.fillStyle = '#555';
+        ctx.font = '14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('No device loaded — paste a definition and click "Load Device"', w / 2, h / 2);
+        return;
+    }
+
+    // Scale to fit
+    const maxDim = Math.max(device.packageWidth || device.dieWidth, device.dieHeight) * 1.3;
+    const baseScale = Math.min(w, h) / maxDim * 0.8;
+    const modelScale = baseScale * zoomLevel;
+    const cx = w / 2;
+    const cy = h / 2;
+
+    ctx.save();
+    ctx.translate(cx + panX, cy + panY);
+    ctx.scale(modelScale, modelScale);
+
+    const isPkg = device.type === 'package' && device.packageWidth && device.packageHeight;
+
+    if (isPkg) {
+        const pw = device.packageWidth, ph = device.packageHeight;
+        const ft = Math.min(1.0, Math.min(pw, ph) * 0.15);
+        const bgColor = '#0d1b3e';
+
+        // 1. Fill full package area with bright device-body color
+        ctx.fillStyle = '#5a7a8a';
+        ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
+
+        // 2. Hollow center — fill inner area with background color
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(-pw / 2 + ft, -ph / 2 + ft, pw - 2 * ft, ph - 2 * ft);
+
+        // 3. Outer frame line
+        ctx.strokeStyle = '#888';
+        ctx.lineWidth = 0.8 / modelScale;
+        ctx.strokeRect(-pw / 2, -ph / 2, pw, ph);
+
+        // 4. Inner frame line
+        ctx.strokeRect(-pw / 2 + ft, -ph / 2 + ft, pw - 2 * ft, ph - 2 * ft);
+
+        // 5. Labels on the frame bars
+        const frameFS = ft * 0.5;
+        ctx.fillStyle = '#e0e0e0';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `bold ${frameFS}px sans-serif`;
+        ctx.fillText(device.name, 0, -ph / 2 + ft / 2);
+
+        ctx.font = `${frameFS * 0.8}px sans-serif`;
+        ctx.fillStyle = '#b0b0b0';
+        ctx.fillText(`Pkg ${pw}×${ph}mm`, 0, ph / 2 - ft / 2);
+    } else {
+        // Die-only view
+        const pkgW = device.packageWidth || device.dieWidth;
+        const pkgH = device.packageHeight || device.dieHeight;
+        ctx.strokeStyle = '#888';
+        ctx.lineWidth = 0.8 / modelScale;
+        ctx.setLineDash([0.15 / modelScale, 0.15 / modelScale]);
+        ctx.strokeRect(-pkgW / 2, -pkgH / 2, pkgW, pkgH);
+        ctx.setLineDash([]);
+
+        // Die body
+        const halfW = device.dieWidth / 2;
+        const halfH = device.dieHeight / 2;
+        const grad = ctx.createLinearGradient(-halfW, -halfH, halfW, halfH);
+        grad.addColorStop(0, '#e8f4f8');
+        grad.addColorStop(1, '#d0e8f0');
+        ctx.fillStyle = grad;
+        ctx.fillRect(-halfW, -halfH, device.dieWidth, device.dieHeight);
+        ctx.strokeStyle = '#2980b9';
+        ctx.lineWidth = 1.2 / modelScale;
+        ctx.strokeRect(-halfW, -halfH, device.dieWidth, device.dieHeight);
+
+        // Device label
+        ctx.fillStyle = '#2c3e50';
+        const fs = 0.12 * Math.min(device.dieWidth, device.dieHeight);
+        ctx.font = `bold ${fs}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(device.name, 0, -fs * 0.4);
+
+        ctx.font = `${fs * 0.6}px sans-serif`;
+        ctx.fillStyle = '#7f8c8d';
+        ctx.fillText('(Die)', 0, fs * 0.8);
+
+        if (device.packageWidth && device.packageHeight) {
+            ctx.font = `${fs * 0.5}px sans-serif`;
+            ctx.fillStyle = '#888';
+            ctx.fillText(`Pkg: ${device.packageWidth}×${device.packageHeight}mm`, 0, fs * 1.8);
+        }
+    }
+
+    // Pads
+    const refW2 = isPkg ? device.packageWidth : device.dieWidth;
+    const refH2 = isPkg ? device.packageHeight : device.dieHeight;
+    const refDim = Math.min(refW2, refH2);
+
+    // Find minimum spacing between adjacent pins (densest side)
+    const sides = ['Top', 'Bottom', 'Left', 'Right'];
+    let minSpacing = Infinity;
+    sides.forEach(s => {
+        const count = device.pads.filter(p => p.side === s).length;
+        if (count <= 1) return;
+        const sideLen = (s === 'Top' || s === 'Bottom') ? refW2 : refH2;
+        const sp = sideLen / count;
+        if (sp < minSpacing) minSpacing = sp;
+    });
+    if (minSpacing === Infinity) minSpacing = refDim;
+
+    const padSize = Math.min(0.025 * refDim, minSpacing * 0.16);
+    const fontSize = Math.min(padSize * 0.8, minSpacing * 0.14);
+    const off = padSize * 1.2;
+    const textOutside = !isPkg;
+
+    device.pads.forEach(pad => {
+        ctx.fillStyle = '#3498db';
+        ctx.strokeStyle = '#333';
+        ctx.lineWidth = 0.5 / modelScale;
+
+        ctx.beginPath();
+        ctx.arc(pad.x, pad.y, padSize, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Label
+        ctx.fillStyle = '#e0e0e0';
+        ctx.font = `${fontSize}px sans-serif`;
+
+        if (pad.side === 'Top') {
+            const dir = textOutside ? -1 : 1;
+            ctx.save();
+            ctx.translate(pad.x, pad.y);
+            ctx.rotate(Math.PI / 2);
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(pad.name, dir * off, 0);
+            ctx.restore();
+        } else if (pad.side === 'Bottom') {
+            const dir = textOutside ? -1 : 1;
+            ctx.save();
+            ctx.translate(pad.x, pad.y);
+            ctx.rotate(-Math.PI / 2);
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(pad.name, dir * off, 0);
+            ctx.restore();
+        } else if (pad.side === 'Left') {
+            ctx.textAlign = textOutside ? 'right' : 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(pad.name, textOutside ? pad.x - off : pad.x + off, pad.y);
+        } else { // Right
+            ctx.textAlign = textOutside ? 'left' : 'right';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(pad.name, textOutside ? pad.x + off : pad.x - off, pad.y);
+        }
+    });
+
+    ctx.restore();
+}
+
+// ============================================================
+// UI
+// ============================================================
+let currentDevice = null;
+let zoomLevel = 1.0;
+let panX = 0, panY = 0;
+
+function loadDevice() {
+    const input = document.getElementById('md-input');
+    const msgArea = document.getElementById('msg-area');
+    const text = input.value.trim();
+
+    if (!text) {
+        msgArea.innerHTML = '<div class="error-msg">⚠ Please paste a device definition first</div>';
+        return;
+    }
+
+    const result = parseDeviceMarkdown(text);
+
+    if (!result.device.name) {
+        msgArea.innerHTML = '<div class="error-msg">⚠ Could not parse device name. Make sure the template format is correct.</div>';
+        return;
+    }
+
+    currentDevice = result.device;
+    msgArea.innerHTML = `<div class="success-msg">✓ Loaded "${result.device.name}" — ${result.device.pads.length} pins</div>`;
+
+    updateUI();
+}
+
+async function importDevice() {
+    try {
+        const [handle] = await window.showOpenFilePicker({
+            types: [{ description: 'Markdown Device Definition', accept: { 'text/markdown': ['.md'] } }]
+        });
+        const file = await handle.getFile();
+        const text = await file.text();
+        document.getElementById('md-input').value = text;
+        document.getElementById('msg-area').innerHTML = '';
+        currentDevice = null;
+        loadDevice();
+    } catch (err) {
+        if (err.name === 'AbortError') return;
+        document.getElementById('msg-area').innerHTML = '<div class="error-msg">⚠ Could not open file</div>';
+    }
+}
+
+/* eslint-disable no-unused-vars */
+function loadSample() {
+    const sample = `# Device Definition
+
+## Device Info
+
+- **Name**: \`STM32F103C8\`
+- **Type**: \`die\`
+- **Die Width**: \`5.0\`
+- **Die Height**: \`5.0\`
+- **Package Width**: \`8.0\`
+- **Package Height**: \`8.0\`
+
+## Pads
+
+| No. | Name | Side | X (mm) | Y (mm) |
+|-----|------|------|--------|--------|
+| 1   | VDD  | Left  | -2.500 | -1.575 |
+| 2   | PA0  | Left  | -2.500 | -0.525 |
+| 3   | PA1  | Left  | -2.500 | 0.525  |
+| 4   | PA2  | Left  | -2.500 | 1.575  |
+| 5   | PA3  | Bottom| -1.575 | 2.500  |
+| 6   | PA4  | Bottom| -0.525 | 2.500  |
+| 7   | PA5  | Bottom| 0.525  | 2.500  |
+| 8   | PA6  | Bottom| 1.575  | 2.500  |
+| 9   | GND  | Right | 2.500  | 1.400  |
+| 10  | PA7  | Right | 2.500  | 0.000  |
+| 11  | PB0  | Right | 2.500  | -1.400 |
+| 12  | PB1  | Top   | 1.400  | -2.500 |
+| 13  | PB2  | Top   | 0.000  | -2.500 |
+| 14  | PB3  | Top   | -1.400 | -2.500 |
+`;
+
+    document.getElementById('md-input').value = sample;
+    document.getElementById('msg-area').innerHTML = '';
+    currentDevice = null;
+    loadDevice();
+}
+
+function clearAll() {
+    document.getElementById('md-input').value = '';
+    document.getElementById('msg-area').innerHTML = '';
+    currentDevice = null;
+    zoomLevel = 1.0;
+    panX = 0;
+    panY = 0;
+    updateZoomDisplay();
+    updateUI();
+}
+
+function updateUI() {
+    const canvas = document.getElementById('device-canvas');
+    renderDevice(canvas, currentDevice);
+
+    // Status bar
+    document.getElementById('status-name').textContent = currentDevice && currentDevice.name ? currentDevice.name : '—';
+    document.getElementById('status-pins').textContent = currentDevice ? currentDevice.pads.length : 0;
+    if (currentDevice && currentDevice.name) {
+        const dims = [];
+        if (currentDevice.packageWidth && currentDevice.packageHeight) {
+            dims.push(`Pkg ${currentDevice.packageWidth}×${currentDevice.packageHeight}mm`);
+        }
+        if (currentDevice.type !== 'package') {
+            dims.push(`Die ${currentDevice.dieWidth}×${currentDevice.dieHeight}mm`);
+        }
+        document.getElementById('status-size').textContent = dims.join(' | ');
+    } else {
+        document.getElementById('status-size').textContent = '—';
+    }
+
+    // Device info panel
+    const infoDiv = document.getElementById('device-info');
+    if (!currentDevice || !currentDevice.name) {
+        infoDiv.innerHTML = '<div class="row"><span class="key">No device loaded</span><span class="val"></span></div>';
+    } else {
+        infoDiv.innerHTML = `
+            <div class="row"><span class="key">Name</span><span class="val">${escapeHtml(currentDevice.name)}</span></div>
+            <div class="row"><span class="key">Type</span><span class="val">${escapeHtml(currentDevice.type)}</span></div>
+            ${currentDevice.type !== 'package' ? `<div class="row"><span class="key">Die Size</span><span class="val">${currentDevice.dieWidth} × ${currentDevice.dieHeight} mm</span></div>` : ''}
+            ${currentDevice.packageWidth ? `<div class="row"><span class="key">Package Size</span><span class="val">${currentDevice.packageWidth} × ${currentDevice.packageHeight} mm</span></div>` : ''}
+            <div class="row"><span class="key">Total Pins</span><span class="val">${currentDevice.pads.length}</span></div>
+        `;
+    }
+
+    // Pin list
+    const pinDiv = document.getElementById('pin-list');
+    if (!currentDevice || currentDevice.pads.length === 0) {
+        pinDiv.innerHTML = '<div class="empty-state">No pins defined</div>';
+    } else {
+        pinDiv.innerHTML = currentDevice.pads.map(p => {
+            const coord = (p.x != null && p.y != null) ? `${p.x.toFixed(2)}, ${p.y.toFixed(2)}` : '—';
+            return `
+            <div class="pin-row">
+                <span class="no">${escapeHtml(p.padId)}</span>
+                <span class="name">${escapeHtml(p.name)}</span>
+                <span class="side">${escapeHtml(p.side)}</span>
+                <span class="coord">${coord}</span>
+            </div>`;
+        }).join('');
+    }
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// ============================================================
+// Template Generator
+// ============================================================
+function generateTemplate() {
+    const name = document.getElementById('gen-name').value.trim() || 'MyDevice';
+    const type = document.getElementById('gen-type').value;
+    const dieW = parseFloat(document.getElementById('gen-die-w').value) || 5.0;
+    const dieH = parseFloat(document.getElementById('gen-die-h').value) || 5.0;
+    const pkgW = parseFloat(document.getElementById('gen-pkg-w').value) || null;
+    const pkgH = parseFloat(document.getElementById('gen-pkg-h').value) || null;
+    const totalPins = parseInt(document.getElementById('gen-pins').value) || 16;
+    const prefix = document.getElementById('gen-prefix').value.trim() || name.charAt(0).toUpperCase();
+
+    if (totalPins < 1) return;
+
+    // For package type, pins sit on the inside edge of the package frame
+    const isPkg = type === 'package' && pkgW && pkgH;
+    let refW = dieW, refH = dieH;
+    if (isPkg) {
+        const ft = Math.min(1.0, Math.min(pkgW, pkgH) * 0.15);
+        refW = pkgW - 2 * ft;
+        refH = pkgH - 2 * ft;
+    }
+
+    // Distribute pins counterclockwise: Left → Bottom → Right → Top
+    const base = Math.floor(totalPins / 4);
+    const extra = totalPins % 4;
+    const leftCount = base + (extra > 0 ? 1 : 0);
+    const bottomCount = base + (extra > 1 ? 1 : 0);
+    const rightCount = base + (extra > 2 ? 1 : 0);
+    const topCount = base;
+
+    const halfW = refW / 2;
+    const halfH = refH / 2;
+    const margin = refW * 0.08;
+
+    let pinNum = 1;
+    const rows = [];
+
+    // Left (top→bottom)
+    for (let i = 0; i < leftCount; i++, pinNum++) {
+        const x = (-halfW).toFixed(3);
+        const y = (-halfH + margin + (i + 0.5) * (refH - 2 * margin) / Math.max(leftCount, 1)).toFixed(3);
+        rows.push(`| ${pinNum}   | ${prefix}${pinNum} | Left  | ${x} | ${y} |`);
+    }
+    // Bottom (left→right)
+    for (let i = 0; i < bottomCount; i++, pinNum++) {
+        const x = (-halfW + margin + (i + 0.5) * (refW - 2 * margin) / Math.max(bottomCount, 1)).toFixed(3);
+        const y = halfH.toFixed(3);
+        rows.push(`| ${pinNum}   | ${prefix}${pinNum} | Bottom| ${x} | ${y} |`);
+    }
+    // Right (bottom→top)
+    for (let i = 0; i < rightCount; i++, pinNum++) {
+        const x = halfW.toFixed(3);
+        const y = (halfH - margin - (i + 0.5) * (refH - 2 * margin) / Math.max(rightCount, 1)).toFixed(3);
+        rows.push(`| ${pinNum}   | ${prefix}${pinNum} | Right | ${x} | ${y} |`);
+    }
+    // Top (right→left)
+    for (let i = 0; i < topCount; i++, pinNum++) {
+        const x = (halfW - margin - (i + 0.5) * (refW - 2 * margin) / Math.max(topCount, 1)).toFixed(3);
+        const y = (-halfH).toFixed(3);
+        rows.push(`| ${pinNum}   | ${prefix}${pinNum} | Top   | ${x} | ${y} |`);
+    }
+
+    const isPkgMd = type === 'package' && pkgW && pkgH;
+    const dimLines = isPkgMd
+        ? `- **Package Width**: \`${pkgW}\`\n- **Package Height**: \`${pkgH}\``
+        : `- **Die Width**: \`${dieW}\`\n- **Die Height**: \`${dieH}\``;
+
+    const md = `# Device Definition
+
+## Device Info
+
+- **Name**: \`${name}\`
+- **Type**: \`${type}\`
+${dimLines}
+## Pads
+
+| No. | Name | Side | X (mm) | Y (mm) |
+|-----|------|------|--------|--------|
+${rows.join('\n')}
+`;
+
+    document.getElementById('md-input').value = md;
+    document.getElementById('msg-area').innerHTML = '';
+    currentDevice = null;
+
+    closeModal();
+    loadDevice();
+}
+
+function toggleGenFields() {
+    const type = document.getElementById('gen-type').value;
+    const dieW = document.getElementById('gen-die-w');
+    const dieH = document.getElementById('gen-die-h');
+    const pkgW = document.getElementById('gen-pkg-w');
+    const pkgH = document.getElementById('gen-pkg-h');
+
+    const isPkg = (type === 'package');
+    [dieW, dieH].forEach(f => { f.disabled = isPkg; f.style.opacity = isPkg ? '0.35' : '1'; });
+    [pkgW, pkgH].forEach(f => { f.disabled = !isPkg; f.style.opacity = !isPkg ? '0.35' : '1'; });
+}
+
+function openModal() {
+    toggleGenFields();
+    document.getElementById('generate-modal').classList.add('active');
+}
+
+function closeModal() {
+    document.getElementById('generate-modal').classList.remove('active');
+}
+
+// ============================================================
+// Save
+// ============================================================
+async function saveDevice() {
+    const text = document.getElementById('md-input').value.trim();
+    if (!text) {
+        document.getElementById('msg-area').innerHTML = '<div class="error-msg">⚠ Nothing to save — paste or generate a device definition first</div>';
+        return;
+    }
+
+    const name = currentDevice && currentDevice.name ? currentDevice.name : 'device';
+    const suggestedName = `${name.replace(/[^a-zA-Z0-9_-]/g, '_')}.md`;
+
+    try {
+        const handle = await window.showSaveFilePicker({
+            suggestedName,
+            types: [{
+                description: 'Markdown Device Definition',
+                accept: { 'text/markdown': ['.md'] }
+            }]
+        });
+        const writable = await handle.createWritable();
+        await writable.write(text);
+        await writable.close();
+        document.getElementById('msg-area').innerHTML = `<div class="success-msg">✓ Saved to ${handle.name}</div>`;
+    } catch (err) {
+        if (err.name === 'AbortError') return; // user cancelled
+        // Fallback: download via Blob
+        const blob = new Blob([text], { type: 'text/markdown' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = suggestedName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        document.getElementById('msg-area').innerHTML = `<div class="success-msg">✓ Downloaded as ${suggestedName}</div>`;
+    }
+}
+
+function updateZoomDisplay() {
+    document.getElementById('zoom-val').textContent = Math.round(zoomLevel * 100) + '%';
+}
+
+function applyZoom(factor, mouseX, mouseY) {
+    const canvas = document.getElementById('device-canvas');
+    const w = canvas.width, h = canvas.height;
+    const cx = w / 2, cy = h / 2;
+
+    let baseScale = 1;
+    if (currentDevice && currentDevice.name) {
+        const maxDim = Math.max(currentDevice.packageWidth || currentDevice.dieWidth, currentDevice.dieHeight) * 1.3;
+        baseScale = Math.min(w, h) / maxDim * 0.8;
+    }
+    const oldModelScale = baseScale * zoomLevel;
+
+    zoomLevel = Math.min(Math.max(zoomLevel * factor, 0.1), 10);
+    const newModelScale = baseScale * zoomLevel;
+
+    if (mouseX != null && mouseY != null) {
+        const modelX = (mouseX - cx - panX) / oldModelScale;
+        const modelY = (mouseY - cy - panY) / oldModelScale;
+        panX = mouseX - cx - modelX * newModelScale;
+        panY = mouseY - cy - modelY * newModelScale;
+    }
+
+    updateZoomDisplay();
+    renderDevice(canvas, currentDevice);
+}
+
+function zoomIn(mouseX, mouseY) { applyZoom(1.3, mouseX, mouseY); }
+function zoomOut(mouseX, mouseY) { applyZoom(1 / 1.3, mouseX, mouseY); }
+
+function zoomReset() {
+    zoomLevel = 1.0;
+    panX = 0;
+    panY = 0;
+    updateZoomDisplay();
+    const canvas = document.getElementById('device-canvas');
+    renderDevice(canvas, currentDevice);
+}
+
+// Canvas resize
+function resizeCanvas() {
+    const container = document.querySelector('.canvas-container');
+    const canvas = document.getElementById('device-canvas');
+    canvas.width = container.clientWidth;
+    canvas.height = container.clientHeight;
+    renderDevice(canvas, currentDevice);
+}
+
+// ============================================================
+// Init
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('btn-load').addEventListener('click', loadDevice);
+    document.getElementById('btn-import').addEventListener('click', importDevice);
+    document.getElementById('btn-clear').addEventListener('click', clearAll);
+    document.getElementById('btn-save').addEventListener('click', saveDevice);
+    document.getElementById('btn-generate').addEventListener('click', openModal);
+    document.getElementById('btn-gen-submit').addEventListener('click', generateTemplate);
+    document.getElementById('btn-gen-cancel').addEventListener('click', closeModal);
+    document.getElementById('gen-type').addEventListener('change', toggleGenFields);
+
+    // Close modal on overlay click
+    document.getElementById('generate-modal').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) closeModal();
+    });
+
+    document.getElementById('zoom-in').addEventListener('click', zoomIn);
+    document.getElementById('zoom-out').addEventListener('click', zoomOut);
+
+    // Mouse wheel zoom on canvas (zoom at cursor position)
+    const canvas = document.getElementById('device-canvas');
+    canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        if (e.deltaY < 0) zoomIn(mx, my); else zoomOut(mx, my);
+    }, { passive: false });
+
+    // Double-click to reset zoom
+    canvas.addEventListener('dblclick', zoomReset);
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Start blank
+    currentDevice = null;
+    updateUI();
+});
+</script>
+
+</body>
+</html>
